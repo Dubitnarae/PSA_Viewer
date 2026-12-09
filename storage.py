@@ -55,6 +55,9 @@ class Api:
         self._window = None  # _로 시작해야 pywebview가 JS로 노출하지 않음
         self._pending = []  # 실행 인자·두 번째 실행에서 넘어온 파일 경로 (JS가 take_files로 가져감)
         self._lock = threading.Lock()
+        self._page = None  # index.html 경로 (app.py가 넣음) — 인쇄 창도 같은 화면 파일로 연다
+        self._report = ""  # 인쇄 창이 take_report로 가져갈 보고서 HTML
+        self._print_win = None
 
     def _dir(self) -> Path:
         d = self._base
@@ -74,6 +77,27 @@ class Api:
         if not r:
             return None
         return Path(r if isinstance(r, str) else r[0])
+
+    # ---------- 보고서 인쇄: 별도 창 (본 창 미리보기에서 X를 누르면 프로그램이 꺼지기 때문) ----------
+    def print_report(self, html: str) -> bool:
+        import webview
+
+        if not self._page:
+            return False
+        with self._lock:
+            self._report = html
+        self._print_win = webview.create_window("보고서 인쇄", self._page, width=1100, height=1000, js_api=self)
+        return True
+
+    def take_report(self) -> str:
+        with self._lock:
+            html, self._report = self._report, ""
+        return html
+
+    def close_report(self) -> None:
+        w, self._print_win = self._print_win, None
+        if w:
+            w.destroy()
 
     # ---------- 정보 ----------
     def info(self):

@@ -94,5 +94,6 @@ if __name__ == "__main__":
     win = webview.create_window(f"{APP_NAME} v{__version__}", str(base / "index.html"),
                                 width=1400, height=950, js_api=api)
     api._window = win
+    api._page = str(base / "index.html")
     serve(api, win)
     webview.start(check_update, win)

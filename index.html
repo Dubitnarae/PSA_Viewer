@@ -157,8 +157,15 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
   html, body { background: #fff !important; }
   body { padding: 0; margin: 0; }
   body > :not(#report) { display: none !important; }
-  #report { position: static; width: auto; display: block; color: #111; font: 8.5pt/1.4 var(--sans); letter-spacing: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #report { position: static; width: auto; display: block; }
 }
+#report { color: #111; font: 8.5pt/1.4 var(--sans); letter-spacing: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* 인쇄 창(body.pw): 보고서만 종이처럼 보여 줌 */
+body.pw { background: #8a8a8e; padding: 6mm 0; }
+body.pw > :not(#report) { display: none !important; }
+body.pw #report { position: static; width: 210mm; margin: 0 auto; }
+body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
+@media print { body.pw { padding: 0; } body.pw #report { width: auto; } body.pw .rp-page { margin: 0; } }
 .rp-page { display: flex; flex-direction: column; box-sizing: border-box; min-height: 296mm; padding: 11mm 12mm 9mm; break-after: page; }
 .rp-page:last-child { break-after: auto; }
 .rp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border-bottom: 2.2pt solid #111; padding-bottom: 2mm; }
@@ -1592,6 +1599,8 @@ window.addEventListener('afterprint', () => { delete document.documentElement.da
 $('print').addEventListener('click', async () => {
   if (!state.files.length) return toast('먼저 측정 파일을 열어 주세요');
   buildReport();
+  // 프로그램(exe)에서는 별도 창에서 인쇄 — 본 창 미리보기에서 X를 누르면 프로그램이 통째로 꺼지기 때문
+  if (window.pywebview?.api?.print_report) { try { if (await api().print_report($('report').innerHTML)) return; } catch (e) {} }
   await Promise.all([...$('report').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
   rpFresh = true;
   window.print();
@@ -1852,14 +1861,28 @@ async function libInitOnce() {
   libUpgrade();
 }
 // 더블클릭으로 연 파일·이미 떠 있는 창으로 넘어온 파일을 가져와 염 (목록 저장이 켜진 뒤에 열어야 데이터 목록에도 쌓임)
+let printHtml = null; // 이 창이 인쇄 창이면 보고서 HTML (본 창은 '')
 async function openStartup() {
   if (!(window.pywebview && window.pywebview.api && window.pywebview.api.take_files)) return;
+  if (printHtml === null) printHtml = api().take_report ? api().take_report().catch(() => '') : Promise.resolve('');
+  const html = await printHtml;
+  if (html) return printWindow(html);
   await libInit();
   let list = [];
   try { list = await api().take_files(); } catch (e) { return toast('파일을 열지 못했어요: ' + (e.message || e)); }
   if (list.length) readFiles(list.map(x => new File([unb64(x.b64)], x.name)));
 }
 window.addEventListener('pywebviewready', openStartup);
+let printing = false;
+async function printWindow(html) {
+  if (printing) return; printing = true;
+  document.documentElement.dataset.theme = 'light'; document.title = '보고서 인쇄';
+  document.body.classList.add('pw'); $('report').innerHTML = html;
+  await Promise.all([...$('report').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  rpFresh = true; // beforeprint가 이 창 데이터(빈 화면)로 보고서를 다시 만들지 않게
+  window.addEventListener('afterprint', () => api().close_report());
+  setTimeout(() => window.print(), 100);
+}
 
 function boot() {
   if (typeof CFB === 'undefined') { $('warns').innerHTML = '<div class="warn">파일 해석 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인하고 페이지를 새로 고쳐 주세요.</div>'; return; }
