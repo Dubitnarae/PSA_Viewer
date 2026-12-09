@@ -2,7 +2,7 @@
 const fs = require('fs');
 const src = fs.readFileSync(require("path").join(__dirname, "index.html"), 'utf8');
 const grab = n => { const i = src.indexOf(`function ${n}(`); let d = 0, j = src.indexOf('{', i); for (; ; j++) { if (src[j] === '{') d++; if (src[j] === '}' && !--d) break; } return src.slice(i, j + 1); };
-eval(['underAt', 'fractions', 'unionGrid', 'qOnGrid', 'mixQ', 'toDist', 'dAt', 'dRes', 'volFrac', 'optimizeMix', 'corrOn', 'fixQ', 'avgDist', 'sieveTable'].map(grab).join('\n'));
+eval(['underAt', 'fractions', 'unionGrid', 'qOnGrid', 'mixQ', 'toDist', 'dAt', 'dRes', 'volFrac', 'optimizeMix', 'corrOn', 'fixQ', 'avgDist', 'sieveTable', 'userRows', 'sizParse', 'parseCuts'].map(grab).join('\n'));
 const assert = require('assert');
 // lognormal powders on a log grid
 const x = Array.from({ length: 101 }, (_, i) => 0.1 * 10 ** (i * 0.04));
@@ -44,4 +44,11 @@ assert(Math.abs(dAt(avgDist([A, B]), 50) - dAt({ x: G, Q: mixQ(Qs, [0.5, 0.5]) }
 const sv = [[106, 140], [53, 270], [25, 500]], st = sieveTable(B, sv);
 assert(st[0][0] >= st[1][0] && st[1][0] >= st[2][0]);
 assert(Math.abs(st.reduce((a, r) => a + r[1], 0) + st[2][0] - 100) < 1e-9);
+// 8) 사용자 입경: 구간 % 합 = 마지막 입경의 누적 %, D50 입경에서 누적 50 %
+const ur = userRows(A, [5, 10, 20]);
+assert(Math.abs(ur[1][2] - 50) < 0.5 && Math.abs(ur.reduce((a, r) => a + r[1], 0) - ur[2][2]) < 1e-9, ur);
+// .siz 읽기: 빈 줄·글자 줄은 건너뜀, 순서 정렬·중복 제거는 parseCuts
+const sp = sizParse('53\r\n\r\n10\nUser sizes\n106.5\n');
+assert.deepStrictEqual(sp, { v: [53, 10, 106.5], bad: ['User sizes'] });
+assert.deepStrictEqual(parseCuts(sp.v.join(','), 100), [10, 53, 106.5]);
 console.log('ok', best.w.map(v => v.toFixed(3)), (performance.now() - t0).toFixed(0) + 'ms');

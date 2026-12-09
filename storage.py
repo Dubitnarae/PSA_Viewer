@@ -219,6 +219,17 @@ class Api:
         p.write_text(text, encoding="utf-8-sig", newline="")  # BOM: 엑셀이 한글을 바로 읽음. newline="": JS가 넣은 CRLF를 그대로(안 하면 빈 줄이 생김)
         return p.name
 
+    def save_siz(self, name: str, text: str):
+        """사용자 입경을 Mastersizer 사이즈 파일(.siz, 한 줄에 입경 하나)로 저장."""
+        p = self._dialog("SAVE", directory=str(docs_dir()), save_filename=name,
+                         file_types=("사이즈 파일 (*.siz)",))
+        if not p:
+            return None
+        if p.suffix.lower() != ".siz":
+            p = p.with_name(p.name + ".siz")
+        p.write_text(text, encoding="ascii", newline="")
+        return p.name
+
     def open_folder(self):
         os.startfile(self._dir())  # Windows 전용
 
