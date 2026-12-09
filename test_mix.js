@@ -51,4 +51,9 @@ assert(Math.abs(ur[1][2] - 50) < 0.5 && Math.abs(ur.reduce((a, r) => a + r[1], 0
 const sp = sizParse('53\r\n\r\n10\nUser sizes\n106.5\n');
 assert.deepStrictEqual(sp, { v: [53, 10, 106.5], bad: ['User sizes'] });
 assert.deepStrictEqual(parseCuts(sp.v.join(','), 100), [10, 53, 106.5]);
+// 공식 .siz (IN718.siz 그대로): 첫 줄 구간 개수는 빼고 읽고, 다시 쓰면 원본과 같음
+eval(src.match(/const sizText = .*/)[0].replace('const ', 'var '));
+const in718 = '  3\r\n0.02000000\r\n15.00000000\r\n53.00000000\r\n2000.00000000\r\n';
+assert.deepStrictEqual(sizParse(in718).v, [0.02, 15, 53, 2000]);
+assert.strictEqual(sizText(sizParse(in718).v), in718);
 console.log('ok', best.w.map(v => v.toFixed(3)), (performance.now() - t0).toFixed(0) + 'ms');

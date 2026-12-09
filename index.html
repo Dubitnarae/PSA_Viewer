@@ -1105,7 +1105,7 @@ state.cuts = [53]; state.mass = null;
 try { const c = localStorage.getItem('ngb.cuts'); if (c) { $('cuts').value = c; } } catch (e) {}
 state.cuts = parseCuts($('cuts').value);
 try { $('usizes').value = localStorage.getItem('psa.usizes') || ''; } catch (e) {}
-state.usizes = parseCuts($('usizes').value, 100);
+state.usizes = parseCuts($('usizes').value, 200);
 function parseCuts(str, max = 6) {
   return [...new Set(String(str).split(/[,\s/~–-]+/).map(Number).filter(v => v > 0 && isFinite(v)))].sort((a, b) => a - b).slice(0, max);
 }
@@ -1162,26 +1162,27 @@ $('cuts').addEventListener('input', () => {
   renderYield(); renderChart(); renderLib(); renderMix();
 });
 $('usizes').addEventListener('input', () => {
-  state.usizes = parseCuts($('usizes').value, 100);
+  state.usizes = parseCuts($('usizes').value, 200);
   try { localStorage.setItem('psa.usizes', $('usizes').value); } catch (e) {}
   renderDist();
 });
-// Mastersizer 사이즈 파일(.siz): 한 줄에 입경(µm) 하나. 숫자가 없는 줄은 건너뜀
+// Mastersizer 사이즈 파일(.siz): 첫 줄 = 구간 개수 N(3칸 오른쪽 맞춤), 그 아래 경계 입경(µm) N+1개(소수 8자리), CRLF. 숫자가 없는 줄은 건너뜀
 function sizParse(text) {
   const v = [], bad = [];
   String(text).split(/\r?\n/).forEach(l => { const t = l.trim(); if (!t) return; const n = parseFloat(t.replace(',', '.')); if (n > 0 && n <= 1e5 && /^[\d.,eE+-]+$/.test(t)) v.push(n); else bad.push(t); });
+  if (v.length > 1 && v[0] === v.length - 2 && /^\s*\d+\s*$/.test(String(text).split(/\r?\n/).find(l => l.trim()))) v.shift(); // 첫 줄 구간 개수
   return { v, bad };
 }
-const sizText = sizes => sizes.map(d => String(+d.toPrecision(6))).join('\r\n') + '\r\n';
+const sizText = sizes => String(sizes.length - 1).padStart(3) + '\r\n' + sizes.map(d => d.toFixed(8)).join('\r\n') + '\r\n';
 $('usizes-file').addEventListener('change', async ev => {
   const fl = ev.target.files[0]; ev.target.value = ''; if (!fl) return;
   const { v, bad } = sizParse(await fl.text());
   if (!v.length) return toast('사이즈 파일에서 입경을 찾지 못했어요');
-  $('usizes').value = parseCuts(v.join(','), 100).join(', '); $('usizes').dispatchEvent(new Event('input'));
+  $('usizes').value = parseCuts(v.join(','), 200).join(', '); $('usizes').dispatchEvent(new Event('input'));
   toast(`${fl.name}: 입경 ${state.usizes.length}개를 불러왔어요${bad.length ? ` (읽지 못한 줄 ${bad.length}개 건너뜀: ${bad.slice(0, 2).join(' / ')})` : ''}`);
 });
 $('usizes-save').addEventListener('click', async () => {
-  if (!state.usizes.length) return toast('내보낼 사용자 입경이 없어요. 먼저 입경을 적어 주세요.');
+  if (state.usizes.length < 2) return toast('사이즈 파일은 입경이 2개 이상 있어야 해요 (입경 사이가 한 구간).');
   const text = sizText(state.usizes);
   if (!lib.on) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'user_sizes.siz'; a.click(); return; }
   try { const n = await api().save_siz('user_sizes.siz', text); if (n) toast(`${n} 저장했어요`); }
@@ -1580,10 +1581,12 @@ function rpPage(e, n, N, sv, now) {
   if (sv) { const t = sieveTable(d, sv.sv); h += `<h3 class="rp-h">표준 체 환산 (ASTM E11)</h3><div class="rp-sv">` + rpGrid(sv.sv.map(([, mesh]) => String(mesh)), [sv.sv.map(([u]) => String(u)), t.map(r => f(r[0], 1)), t.map(r => f(r[1], 1))], ['눈금 (µm)', '통과 (%)', '체 위 (%)'], 30, '체 번호') + '</div>'; }
   // 채널 표: 앞뒤 0 % 채널은 빼고 5묶음으로 나눔 (장비 보고서처럼 세로로 이어 읽기)
   if (state.usizes.length) {
-    const u = userRows(d, state.usizes), G = 5, R = Math.ceil(u.length / G);
+    // 장비 채널 표처럼 앞뒤 0 % 구간은 하나만 남기고 뺌 (입경 100개짜리도 한 쪽에 들어가게)
+    const all = userRows(d, state.usizes), nz = all.map((r, i) => r[1] > 0 ? i : -1).filter(i => i >= 0);
+    const u = nz.length ? all.slice(Math.max(0, nz[0] - 1), nz.at(-1) + 2) : all, G = 5, R = Math.ceil(u.length / G);
     let t = `<table class="rp-ch"><thead><tr>${'<th class="g">입경 (µm)</th><th>q (%)</th><th>Q (%)</th>'.repeat(G)}</tr></thead><tbody>`;
     for (let r = 0; r < R; r++) t += '<tr>' + Array.from({ length: G }, (_, g) => { const v = u[g * R + r]; return v ? `<td class="g">${fmtD(v[0], true)}</td><td>${v[1].toFixed(3)}</td><td>${v[2].toFixed(3)}</td>` : '<td class="g"></td><td></td><td></td>'; }).join('') + '</tr>';
-    h += `<h3 class="rp-h">사용자 입경</h3>${t}</tbody></table><p class="rp-note">사용자 입경 ${u.length}개 · q = 앞 입경~이 입경 구간 빈도, Q = 누적 이하 (채널 사이 로그 보간)</p>`;
+    h += `<h3 class="rp-h">사용자 입경</h3>${t}</tbody></table><p class="rp-note">사용자 입경 ${all.length}개${u.length < all.length ? ` 중 분포가 있는 ${u.length}개 (앞뒤 0 % 구간 생략)` : ''} · q = 앞 입경~이 입경 구간 빈도, Q = 누적 이하 (채널 사이 로그 보간)</p>`;
     return h + rpFoot(e.name, n, N) + '</section>';
   }
   const nz = d.q.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
@@ -1912,7 +1915,7 @@ async function projOpen(text) {
   try { proj = JSON.parse(text); } catch (e) { return toast('작업 파일을 열지 못했어요'); }
   if (!proj || !Array.isArray(proj.files)) return toast('PSA 작업 파일이 아니에요');
   if (proj.cuts != null) { $('cuts').value = proj.cuts; state.cuts = parseCuts(proj.cuts); }
-  if (proj.usizes != null) { $('usizes').value = proj.usizes; state.usizes = parseCuts(proj.usizes, 100); }
+  if (proj.usizes != null) { $('usizes').value = proj.usizes; state.usizes = parseCuts(proj.usizes, 200); }
   $('mass').value = proj.mass || ''; state.mass = proj.mass > 0 ? proj.mass : null;
   await openRecords(proj.files, true);
   savedSnap = projSnap(); recentLoad();
