@@ -149,27 +149,48 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 @media (max-width: 880px) { .sig2 { grid-template-columns: 1fr; } }
 .sig2 h3 { margin-top: 4px; }
 .lsvg svg { width: 100%; height: auto; display: block; }
-.print-only { display: none; }
-/* 인쇄: 결과 화면만 남기고 조작 버튼·입력·긴 표는 뺌 */
+/* 인쇄: 앱 화면 대신 장비 보고서 양식(#report)만 찍음 */
+#report { display: none; }
 @media print {
-  @page { margin: 12mm; }
-  body { background: #fff; padding: 0; font-size: 12px; }
-  .wrap { max-width: none; gap: 10px; }
-  .print-only { display: block; }
-  #print-head h1 { font-size: 20px; } #print-head p { margin: 2px 0 0; color: #555; font-size: 11px; }
-  header, .tools, .btn, .ctrl, details.cols, .chip .x, .rail .hint, .drop, .toast, #mix-panel, #lib-panel, #raw-panel, #dist-panel, #warns:empty, #yield-range[hidden] { display: none !important; }
-  .panel, .rail { box-shadow: none; border: 1px solid #d2d2d7; padding: 12px 14px; }
-  #chart, #yield-panel, #sig-panel, #compare-panel { break-inside: avoid; }
-  .scroll, .tbl-wrap { max-height: none; overflow: visible; }
-  table { font-size: 9.5px; } th, td { padding: 3px 5px; white-space: normal; } th { position: static; }
-  .main { grid-template-columns: minmax(0, 1fr) 270px; }
-  .dv { padding: 6px 8px; } .dv .v { font-size: 17px; }
-  .sig2 { grid-template-columns: 1fr 1fr; }
+  @page { size: A4; margin: 11mm 12mm; }
+  html, body { background: #fff !important; }
+  body { padding: 0; margin: 0; }
+  body > :not(#report) { display: none !important; }
+  #report { display: block; color: #111; font: 8.5pt/1.4 var(--sans); letter-spacing: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.rp-page { display: flex; flex-direction: column; min-height: 268mm; break-after: page; }
+.rp-page:last-child { break-after: auto; }
+.rp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border-bottom: 2.2pt solid #111; padding-bottom: 2mm; }
+.rp-title { font-size: 18pt; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.rp-sub { font-size: 9pt; color: #444; }
+.rp-meta { display: flex; justify-content: space-between; font-size: 7.5pt; color: #555; margin: 1.2mm 0 1mm; }
+.rp-h { background: #1d1d1f; color: #fff; font-size: 8.5pt; font-weight: 600; margin: 2.4mm 0 0; padding: .8mm 2mm; break-after: avoid; }
+.rp-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+#report table { width: 100%; border-collapse: collapse; font-size: 8pt; break-inside: avoid; }
+#report th, #report td { padding: .45mm 1.5mm; border-bottom: .4pt solid #ccc; white-space: normal; position: static; background: none; font-family: var(--sans); font-variant-numeric: tabular-nums; }
+#report table.rp-sign { width: auto; font-size: 7.5pt; }
+.rp-sign th, .rp-sign td { border: .6pt solid #555 !important; width: 17mm; text-align: center; padding: .6mm 1mm !important; }
+.rp-sign td { height: 10mm; }
+#report .rp-sv th, #report .rp-sv td { font-size: 6.5pt; padding: .4mm .2mm; white-space: nowrap; }
+.rp-kv th { text-align: left; font-weight: 500; color: #444; width: 34%; }
+.rp-kv td { text-align: left; overflow-wrap: anywhere; }
+.rp-grid th, .rp-grid td, .rp-cmp th, .rp-cmp td { border: .4pt solid #bbb !important; text-align: center; }
+.rp-grid thead th, .rp-cmp thead th, .rp-grid tbody th { background: #f0f0f2 !important; font-weight: 600; color: #222; }
+.rp-grid + .rp-grid { margin-top: 1mm; }
+.rp-s { font-size: 6.5pt; font-weight: 400; color: #666; }
+.rp-cmp td { text-align: right; } .rp-cmp td:first-child, .rp-cmp td.txt { text-align: left; }
+#report tr.active td { background: none; }
+.rp-chart svg { width: 100%; height: auto; display: block; margin-top: 1.5mm; }
+.rp-legend { display: flex; flex-wrap: wrap; gap: 1mm 4mm; font-size: 7.5pt; margin-top: 1mm; }
+.rp-legend i { display: inline-block; width: 4mm; height: 1.4mm; margin-right: 1mm; vertical-align: middle; }
+#report .rp-ch th, #report .rp-ch td { font-size: 7pt; padding: .25mm 1mm; text-align: right; border: .3pt solid #ccc; }
+#report .rp-ch th { background: #f0f0f2; text-align: center; font-weight: 600; }
+#report .rp-ch .g { border-left: 1pt solid #666; }
+.rp-note { font-size: 7pt; color: #555; margin: 1mm 0 0; }
+.rp-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 4mm; border-top: .6pt solid #111; padding-top: 1.2mm; font-size: 7pt; color: #444; }
 </style>
 
 <div class="wrap">
-  <div class="print-only" id="print-head"></div>
   <header>
     <div>
       <h1>PSA 입도 뷰어 <small id="ver"></small></h1>
@@ -340,6 +361,7 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 </div>
 <div class="drop" id="drop" hidden>.ngb · .mea 파일을 놓으면 추가돼요</div>
 <div class="toast" id="toast" hidden></div>
+<div id="report"></div>
 
 <script src="version.js"></script>
 <script src="cfb.min.js"></script>
@@ -1383,11 +1405,110 @@ function copyText(text, btn, okMsg) {
 }
 
 /* ---------- print report ---------- */
-// 인쇄는 늘 밝은 색, 머리말에 날짜·개발자. 프린터에서 "Microsoft Print to PDF"를 고르면 PDF 보고서가 됨
-window.addEventListener('beforeprint', () => {
-  document.documentElement.dataset.theme = 'light';
-  $('print-head').innerHTML = `<h1>입도 분석 보고서</h1><p>출력 ${fmtTime(new Date())} · 측정 ${state.files.filter(e => !isCalc(e)).length}건 · PSA 입도 뷰어 v${esc(APP_VERSION)} · Developed by ${esc(APP_AUTHOR)}</p>`;
-});
+// HORIBA·Malvern 보고서처럼 시료마다 한 쪽(머리글·결재란 → 정보·조건 → 결과 → 그래프 → 수율·체 → 채널 표), 2건 이상이면 비교 요약 쪽을 덧붙임.
+// 프린터에서 "Microsoft Print to PDF"를 고르면 PDF 보고서가 됨
+let rpClip = 0;
+function rpChart(files) {
+  const W = 700, H = 190, ML = 44, MR = 44, PT = 8, PB = 32, PW = W - ML - MR, PH = H - PT - PB, one = files.length === 1;
+  let lo = Infinity, hi = 0, qmax = 0;
+  files.forEach(e => { const { x, q } = e.model.dist; q.forEach((v, i) => { if (v > 0) { lo = Math.min(lo, x[Math.max(0, i - 1)]); hi = Math.max(hi, x[i]); qmax = Math.max(qmax, v); } }); });
+  if (!isFinite(lo)) return '';
+  const L0 = Math.floor(Math.log10(lo)), L1 = Math.ceil(Math.log10(hi));
+  const X = d => ML + (Math.log10(d) - L0) / (L1 - L0) * PW;
+  const ymax = niceMax(qmax * 1.1), Yq = v => PT + PH - v / ymax * PH, YQ = v => PT + PH - v / 100 * PH, id = 'rpc' + (++rpClip);
+  let s = `<svg viewBox="0 0 ${W} ${H}" font-family="var(--sans)" font-size="10" fill="#333">`;
+  for (let p = L0; p <= L1; p++) for (let m = 1; m < 10; m++) {
+    const d = m * 10 ** p; if (p === L1 && m > 1) break;
+    const xx = X(d).toFixed(1);
+    s += `<line x1="${xx}" x2="${xx}" y1="${PT}" y2="${PT + PH}" stroke="${m === 1 ? '#b5b5b5' : '#e4e4e4'}" stroke-width=".7"/>`;
+    if (m === 1) s += `<text x="${xx}" y="${PT + PH + 13}" text-anchor="middle">${fmtD(d)}</text>`;
+  }
+  // 왼쪽 q 눈금과 오른쪽 Q 눈금이 같은 가로선을 씀 (q 최대 = Q 100 %)
+  for (let k = 0; k <= 10; k++) {
+    const y = YQ(k * 10).toFixed(1);
+    s += `<line x1="${ML}" x2="${W - MR}" y1="${y}" y2="${y}" stroke="${k % 2 ? '#eee' : '#d0d0d0'}" stroke-width=".7"/>`;
+    if (k % 2 === 0) s += `<text x="${ML - 5}" y="${+y + 3.5}" text-anchor="end">${+(ymax * k / 10).toFixed(2)}</text><text x="${W - MR + 5}" y="${+y + 3.5}">${k * 10}</text>`;
+  }
+  s += `<defs><clipPath id="${id}"><rect x="${ML}" y="${PT - 2}" width="${PW}" height="${PH + 4}"/></clipPath></defs><g clip-path="url(#${id})">`;
+  files.forEach(e => {
+    const { x, q, Q } = e.model.dist, c = one ? '#c8102e' : col(e);
+    s += `<polyline points="${x.slice(1).map((d, i) => `${X(Math.sqrt(x[i] * d)).toFixed(1)},${Yq(q[i + 1]).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/>`;
+    s += `<polyline points="${x.map((d, i) => `${X(d).toFixed(1)},${YQ(Q[i]).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.1" stroke-linejoin="round"/>`;
+  });
+  s += '</g>';
+  if (one) {
+    const r = files[0].model.results;
+    state.cuts.forEach(c => { if (c > 10 ** L0 && c < 10 ** L1) s += `<line x1="${X(c)}" x2="${X(c)}" y1="${PT}" y2="${PT + PH}" stroke="#9a5b00" stroke-width="1"/><text x="${X(c) + 3}" y="${PT + 10}" fill="#9a5b00" font-size="9">${+c} µm</text>`; });
+    [['D10', r.D10, 10], ['D50', r.D50, 50], ['D90', r.D90, 90]].forEach(([k, v, p]) => {
+      if (v == null || v <= 10 ** L0 || v >= 10 ** L1) return;
+      s += `<circle cx="${X(v)}" cy="${YQ(p)}" r="3" fill="#fff" stroke="#111" stroke-width="1.2"/><text x="${X(v) + 6}" y="${YQ(p) + 11}" fill="#111" font-size="9"><tspan font-weight="700">${k}</tspan> ${f(v)}</text>`;
+    });
+  }
+  s += `<rect x="${ML}" y="${PT}" width="${PW}" height="${PH}" fill="none" stroke="#333" stroke-width=".8"/>`;
+  s += `<text transform="translate(12 ${PT + PH / 2}) rotate(-90)" text-anchor="middle">빈도 q (%)</text><text transform="translate(${W - 8} ${PT + PH / 2}) rotate(90)" text-anchor="middle">누적 이하 Q (%)</text>`;
+  return s + `<text x="${ML + PW / 2}" y="${H - 3}" text-anchor="middle">입경 (µm)</text></svg>`;
+}
+const rpHead = sub => `<div class="rp-head"><div><div class="rp-title">입도 분석 보고서</div><div class="rp-sub">Particle Size Analysis Report · ${esc(sub)}</div></div><table class="rp-sign"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td></td><td></td><td></td></tr></table></div>`;
+const rpFoot = (left, n, N) => `<div class="rp-foot"><span>PSA 입도 뷰어 v${esc(APP_VERSION)} · Developed by ${esc(APP_AUTHOR)}</span><span>${esc(left)}</span><span>${n} / ${N}</span></div>`;
+const rpRows = rows => rows.filter(r => r && r[1] != null && r[1] !== '');
+const rpKV = rows => `<table class="rp-kv">${rpRows(rows).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
+// head·side 는 이미 HTML, 칸이 n개를 넘으면 표를 여러 줄로 나눔
+function rpGrid(head, rows, side, n = 9, corner = '') {
+  let out = '';
+  for (let a = 0; a < head.length; a += n) out += `<table class="rp-grid"><thead><tr>${side ? `<th>${corner}</th>` : ''}${head.slice(a, a + n).map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr>${side ? `<th>${side[i]}</th>` : ''}${r.slice(a, a + n).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  return out;
+}
+function rpFields(e) {
+  const m = e.model.meta, v = e.model.results, k = e.model.kind, um = (a, b) => [a + ' (µm)', f(b)];
+  const D = [um('D10', v.D10), um('D50', v.D50), um('D90', v.D90), ['Span', f(v.Span, 3)]];
+  if (k === 'mix') return { inst: '혼합 예측 (계산값)', info: [['이름', m.sample], ['구분', '혼합비로 계산한 예측값 (측정값 아님)'], ...e.model.comp.map(c => [c.name, f(c.w * 100, 1) + ' %'])],
+    cond: [['혼합 기준', '무게 혼합비'], ['부피 환산', e.model.useRho ? '밀도로 부피 분율 환산' : '밀도가 같다고 가정'], e.model.corrN && ['보정', `“${mix.group}” ${e.model.corrN}건 적용`]], res: D };
+  if (k === 'avg') return { inst: '평균 기록 (계산값)', info: [['이름', m.sample], ['구분', `측정 ${e.model.members.length}건의 누적분포 평균`], ...e.model.members.map((n, i) => [`구성 ${i + 1}`, n])], cond: [], res: D };
+  if (k === 'mea') return { inst: 'Malvern ' + m.model,
+    info: [['시료명', m.sample], ['측정 일시', fmtTime(m.measTime)], ['장비', 'Malvern ' + m.model], ['장비 번호', (m.mfgNo || '—') + (m.version ? ' · v' + m.version : '')], ['작업자', m.operator], ['기록', m.dataId], ['로트', m.lot], ['메모', m.notes], ['파일', e.name]],
+    cond: [['물질', m.material], ['굴절률', m.ri], ['분산매', m.dispersant], ['분산 장치', m.unit ? m.unit + (m.disperse ? ' · ' + m.disperse : '') : ''], ['분석 모델', m.calc], ['SOP', m.sop], ['차폐율', f(v.Obs) + ' %'], ['가중 잔차', f(v.WResidual, 3) + ' %'], ['농도', f(v.Conc, 4) + ' %Vol']],
+    res: [...D, um('D[4,3]', v.D43), um('D[3,2]', v.D32), um('Mode', v.Mode), ['균일도', f(v.Uniformity, 3)], ['비표면적 (m²/g)', f(v.SSA_m2g, 4)]] };
+  const inst = 'HORIBA ' + (m.model || 'LA-960');
+  return { inst,
+    info: [['시료명', m.sample], ['측정 일시', fmtTime(m.measTime)], ['장비', inst], ['장비 번호', m.mfgNo], ['소프트웨어', m.version && 'v' + m.version], ['Data ID', m.dataId], ['파일', e.name]],
+    cond: [['굴절률', m.ri], ['분산매', m.dispersant], ['피더 출력', m.feeder], ['투과율 (레이저)', m.trans == null ? '' : f(m.trans, 1) + ' %'], ['광원 파장', m.wavelength]],
+    res: [...D, um('Mode', v.Mode), um('Mean', v.Mean), um('SD', v.SD), ['CV (%)', f(v.CV, 1)], um('기하평균', v.GeoMean), ['왜도', f(v.Skewness)], ['첨도', f(v.Kurtosis)], ['비표면적 (cm²/cm³)', v.SSA == null ? '—' : String(Math.round(v.SSA))]] };
+}
+function rpPage(e, n, N, sv, now) {
+  const F = rpFields(e), d = e.model.dist, cond = rpRows(F.cond);
+  let h = `<section class="rp-page">${rpHead(F.inst)}<div class="rp-meta"><span>시료 <b>${esc(label(e))}</b></span><span>출력 ${now}</span></div>`;
+  h += cond.length ? `<div class="rp-2"><div><h3 class="rp-h">시료 정보</h3>${rpKV(F.info)}</div><div><h3 class="rp-h">측정 조건</h3>${rpKV(cond)}</div></div>` : `<h3 class="rp-h">시료 정보</h3>${rpKV(F.info)}`;
+  h += `<h3 class="rp-h">결과</h3>${rpGrid(F.res.map(r => esc(r[0])), [F.res.map(r => r[1])])}`;
+  if (e.model.d50calc && e.model.results.D50) h += `<p class="rp-note">검증: 누적분포로 다시 계산한 D50 ${f(e.model.d50calc, 3)} µm, 장비 값과 차이 ${f(Math.abs(e.model.d50calc / e.model.results.D50 - 1) * 100, 2)} %</p>`;
+  h += `<h3 class="rp-h">입도분포</h3><div class="rp-chart">${rpChart([e])}</div>`;
+  if (state.cuts.length) {
+    const fr = fractions(d, state.cuts);
+    h += `<h3 class="rp-h">분급 수율${state.mass ? ` (투입량 ${state.mass} kg)` : ''}</h3>` + rpGrid(intervalLabels(state.cuts).map(l => `${esc(l.t)}<div class="rp-s">${esc(l.s)}</div>`), [fr.map(v => f(v, 2) + ' %'), ...(state.mass ? [fr.map(v => fkg(kg(v)) + ' kg')] : [])]);
+  }
+  if (sv) { const t = sieveTable(d, sv.sv); h += `<h3 class="rp-h">표준 체 환산 (ASTM E11)</h3><div class="rp-sv">` + rpGrid(sv.sv.map(([, mesh]) => String(mesh)), [sv.sv.map(([u]) => String(u)), t.map(r => f(r[0], 1)), t.map(r => f(r[1], 1))], ['눈금 (µm)', '통과 (%)', '체 위 (%)'], 30, '체 번호') + '</div>'; }
+  // 채널 표: 앞뒤 0 % 채널은 빼고 5묶음으로 나눔 (장비 보고서처럼 세로로 이어 읽기)
+  const nz = d.q.map((v, i) => v > 0 ? i : -1).filter(i => i >= 0);
+  const a = nz.length ? Math.max(0, nz[0] - 1) : 0, b = nz.length ? Math.min(d.x.length - 1, nz.at(-1) + 1) : d.x.length - 1;
+  const idx = Array.from({ length: b - a + 1 }, (_, k) => a + k), G = 5, R = Math.ceil(idx.length / G);
+  let t = `<table class="rp-ch"><thead><tr>${'<th class="g">입경 (µm)</th><th>q (%)</th><th>Q (%)</th>'.repeat(G)}</tr></thead><tbody>`;
+  for (let r = 0; r < R; r++) t += '<tr>' + Array.from({ length: G }, (_, g) => { const i = idx[g * R + r]; return i == null ? '<td class="g"></td><td></td><td></td>' : `<td class="g">${fmtD(d.x[i], true)}</td><td>${d.q[i].toFixed(3)}</td><td>${d.Q[i].toFixed(3)}</td>`; }).join('') + '</tr>';
+  h += `<h3 class="rp-h">채널 데이터</h3>${t}</tbody></table><p class="rp-note">전체 ${d.x.length}채널 중 분포가 있는 ${idx.length}채널 (앞뒤 0 % 채널 생략) · q = 구간 빈도, Q = 누적 이하</p>`;
+  return h + rpFoot(e.name, n, N) + '</section>';
+}
+function buildReport() {
+  const files = state.files.filter(e => e.model.dist), now = fmtTime(new Date()), sv = sieveRows(), N = files.length + (files.length > 1 ? 1 : 0);
+  let h = files.map((e, i) => rpPage(e, i + 1, N, sv, now)).join('');
+  if (files.length > 1) {
+    h += `<section class="rp-page">${rpHead(`비교 요약 · ${files.length}건`)}<div class="rp-meta"><span>측정 ${files.filter(e => !isCalc(e)).length}건 비교</span><span>출력 ${now}</span></div>`;
+    h += `<h3 class="rp-h">입도분포 겹쳐 보기</h3><div class="rp-chart">${rpChart(files)}</div><div class="rp-legend">${files.map(e => `<span><i style="background:${col(e)}"></i>${esc(label(e))}</span>`).join('')}</div>`;
+    h += `<h3 class="rp-h">결과 비교</h3><table class="rp-cmp">${$('compare').innerHTML}</table>`;
+    if (!$('compare-note').hidden) h += `<p class="rp-note">${$('compare-note').innerHTML}</p>`;
+    if ($('yield').innerHTML) h += `<h3 class="rp-h">분급 수율${state.mass ? ` (투입량 ${state.mass} kg)` : ''}</h3><table class="rp-cmp">${$('yield').innerHTML}</table>`;
+    h += rpFoot('비교 요약', N, N) + '</section>';
+  }
+  $('report').innerHTML = h;
+}
+window.addEventListener('beforeprint', () => { document.documentElement.dataset.theme = 'light'; buildReport(); });
 window.addEventListener('afterprint', () => { delete document.documentElement.dataset.theme; });
 $('print').addEventListener('click', () => {
   if (!state.files.length) return toast('먼저 측정 파일을 열어 주세요');
