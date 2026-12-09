@@ -56,4 +56,8 @@ eval(src.match(/const sizText = .*/)[0].replace('const ', 'var '));
 const in718 = '  3\r\n0.02000000\r\n15.00000000\r\n53.00000000\r\n2000.00000000\r\n';
 assert.deepStrictEqual(sizParse(in718).v, [0.02, 15, 53, 2000]);
 assert.strictEqual(sizText(sizParse(in718).v), in718);
+// 자동 생성: 공식 Default.siz(0.02–2000, 100구간) 앞부분과 같은 등비 간격
+eval(src.match(/const genSizes = .*/)[0].replace('const ', 'var '));
+const gs = genSizes(0.02, 2000, 100);
+assert(gs.length === 101 && gs[1] === 0.02244037 && gs[2] === 0.02517851 && gs[100] === 2000, gs.slice(0, 3));
 console.log('ok', best.w.map(v => v.toFixed(3)), (performance.now() - t0).toFixed(0) + 'ms');

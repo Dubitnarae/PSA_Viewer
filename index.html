@@ -153,7 +153,11 @@ dialog.dlg { border: 0; border-radius: 18px; padding: 22px 24px; background: var
 dialog.dlg::backdrop { background: rgba(0,0,0,.35); }
 .dlg-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 16px; }
 .dlg-foot .note { margin: 0 auto 0 0; }
-#pick-tbl tbody tr { cursor: pointer; user-select: none; }
+#pick-tbl tbody tr, #usz-tbl tbody tr { cursor: pointer; user-select: none; }
+.usz-body { display: grid; grid-template-columns: 260px 1fr; gap: 24px; }
+.usz-h { font-size: 13px; margin: 16px 0 8px; } .usz-h:first-child { margin-top: 0; }
+#usz-tbl tbody tr:hover td { background: var(--bg); }
+#usz-tbl tbody tr.active td { background: var(--accent-soft); }
 #pick-tbl td.txt { text-align: left; }
 #pick-tbl tbody tr:hover td { background: var(--bg); }
 #pick-tbl tbody tr.active td { background: var(--accent-soft); }
@@ -384,10 +388,10 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
   <section class="panel" id="dist-panel">
     <div class="panel-head">
       <h2 id="dist-title">채널 데이터</h2>
-      <div class="tools"><label class="btn" for="usizes-file">사이즈 불러오기 (.siz)</label><input id="usizes-file" type="file" accept=".siz,.txt" hidden><button class="btn" id="usizes-save" type="button">사이즈 내보내기 (.siz)</button><button class="btn" id="copy-dist" type="button">채널 데이터 복사</button></div>
+      <div class="tools"><button class="btn" id="usz-open" type="button">사용자 입경 설정…</button><button class="btn" id="copy-dist" type="button">채널 데이터 복사</button></div>
     </div>
-    <div class="ctrl" style="margin-bottom:4px"><div class="field"><label for="usizes">사용자 입경 (µm, 쉼표로 여러 개 · 비우면 장비 채널 그대로)</label><input id="usizes" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 10, 20, 45, 53, 75, 106, 150" style="width:420px;max-width:100%"></div>
-      <p class="note" style="margin:0 0 6px">공식 프로그램의 User sizes 처럼, 적은 입경에서 누적분포를 로그 보간해 구간 %(앞 입경~이 입경)와 누적 이하 %를 보여줘요. 채널 데이터 복사와 보고서 인쇄에도 그대로 들어가요.</p></div>
+    <input id="usizes" type="hidden">
+    <p class="note" id="usz-state" style="margin:0 0 8px"></p>
     <div class="tbl-wrap scroll"><table id="dist"></table></div>
   </section>
 
@@ -408,6 +412,32 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
   <p class="note" style="margin:6px 0 12px">그래프에 넣을 기록을 고르세요(최대 8개). 줄을 누르면 선택되고, 두 번 누르면 그 기록만 바로 열려요. 고르지 않은 기록도 데이터 목록에는 모두 저장돼요.</p>
   <div class="tbl-wrap scroll" style="max-height:62vh"><table id="pick-tbl"></table></div>
   <div class="dlg-foot"><span class="note" id="pick-n"></span><button class="btn" id="pick-cancel" type="button">취소</button><button class="btn primary" id="pick-ok" type="button">선택 열기</button></div>
+</dialog>
+<dialog class="dlg" id="usz" style="width:min(760px,94vw)" aria-labelledby="usz-title">
+  <h2 id="usz-title">사용자 입경 (User sizes)</h2>
+  <p class="note" style="margin:6px 0 12px">입경과 입경 사이가 한 구간이 돼요. 채널 데이터 표·복사·보고서 인쇄가 이 입경 기준(누적분포 로그 보간)으로 바뀌고, 목록이 비어 있으면 장비 채널 그대로예요.</p>
+  <div class="usz-body">
+    <div>
+      <div class="tbl-wrap scroll" style="height:52vh"><table id="usz-tbl"></table></div>
+      <div class="tools" style="margin-top:8px"><button class="btn" id="usz-del" type="button">선택 지우기</button><button class="btn danger" id="usz-clear" type="button">모두 지우기</button></div>
+    </div>
+    <div>
+      <h3 class="usz-h">직접 넣기</h3>
+      <div class="ctrl" style="margin:0"><div class="field"><label for="usz-in">입경 (µm)</label><input id="usz-in" class="sm" type="text" autofocus inputmode="decimal" autocomplete="off" placeholder="예: 53"></div><button class="btn" id="usz-add" type="button">추가</button></div>
+      <p class="note" style="margin:6px 0 0">Enter 로도 추가돼요. 쉼표·줄바꿈으로 여러 개를 한 번에 붙여 넣어도 돼요.</p>
+      <h3 class="usz-h">자동 생성 (로그 간격)</h3>
+      <div class="ctrl" style="margin:0">
+        <div class="field"><label for="usz-lo">최소 입경 (µm)</label><input id="usz-lo" class="sm" type="number" min="0" step="any" value="0.02"></div>
+        <div class="field"><label for="usz-hi">최대 입경 (µm)</label><input id="usz-hi" class="sm" type="number" min="0" step="any" value="2000"></div>
+        <div class="field"><label for="usz-n">구간 수</label><input id="usz-n" class="sm" type="number" min="1" max="199" step="1" value="100"></div>
+        <button class="btn" id="usz-gen" type="button">생성 (목록 바꿈)</button>
+      </div>
+      <h3 class="usz-h">사이즈 파일 (.siz)</h3>
+      <div class="tools"><label class="btn" for="usizes-file">불러오기…</label><input id="usizes-file" type="file" accept=".siz,.txt" hidden><button class="btn" id="usizes-save" type="button">저장…</button></div>
+      <p class="note" style="margin:6px 0 0">Mastersizer 2000 의 사이즈 파일과 같은 형식이라 장비 PC와 서로 주고받을 수 있어요.</p>
+    </div>
+  </div>
+  <div class="dlg-foot"><span class="note" id="usz-n-note"></span><button class="btn" id="usz-cancel" type="button">취소</button><button class="btn primary" id="usz-ok" type="button">확인</button></div>
 </dialog>
 <dialog class="dlg" id="ask-close" style="width:min(460px,94vw)" aria-labelledby="ask-close-t">
   <h2 id="ask-close-t">작업을 저장할까요?</h2>
@@ -1046,6 +1076,7 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k] ?? null]));
 
 /* ---------- channel table ---------- */
 function renderDist() {
+  uszState();
   const files = state.files.filter(e => e.model.dist), t = $('dist');
   if (!files.length) { t.innerHTML = ''; return; }
   const base = (activeFile() && activeFile().model.dist) ? activeFile() : files[0];
@@ -1174,19 +1205,61 @@ function sizParse(text) {
   return { v, bad };
 }
 const sizText = sizes => String(sizes.length - 1).padStart(3) + '\r\n' + sizes.map(d => d.toFixed(8)).join('\r\n') + '\r\n';
+// 로그 간격 경계 입경 n+1개 (공식 프로그램 Generate Sizes 와 같은 등비 간격, Default.siz 가 이 방식)
+const genSizes = (lo, hi, n) => Array.from({ length: n + 1 }, (_, k) => +(lo * (hi / lo) ** (k / n)).toFixed(8));
+function uszState() {
+  const u = state.usizes;
+  $('usz-state').textContent = u.length ? `사용자 입경 ${u.length}개 (${u.length - 1}구간, ${fmtD(u[0], true)}–${fmtD(u.at(-1), true)} µm)를 표·복사·보고서에 쓰고 있어요. 장비 채널로 돌아가려면 설정에서 “모두 지우기” 후 확인을 눌러 주세요.`
+    : '장비 채널 그대로 보여 줘요. 원하는 입경으로 보려면 “사용자 입경 설정…”을 눌러 주세요. (공식 프로그램의 User sizes)';
+}
+// 대화상자 안에서 고치는 사본(uw)과 선택. 확인을 눌러야 적용됨. 모달 위에선 toast 가 가려지므로 안내는 아래 줄에
+let uw = [], usel = new Set();
+const uszMsg = m => { $('usz-n-note').textContent = m || (uw.length ? `입경 ${uw.length}개 · ${Math.max(0, uw.length - 1)}구간${usel.size ? ` · ${usel.size}개 선택` : ''}` : '비어 있음 → 장비 채널 그대로'); };
+function uszDraw(msg) {
+  $('usz-tbl').innerHTML = '<thead><tr><th>번호</th><th>입경 (µm)</th></tr></thead><tbody>' +
+    uw.map((v, i) => `<tr data-i="${i}"${usel.has(i) ? ' class="active"' : ''}><td>${i + 1}</td><td>${+v.toPrecision(8)}</td></tr>`).join('') + '</tbody>';
+  uszMsg(msg);
+}
+const uszSet = (v, msg) => { uw = parseCuts(v.join(','), 200); usel.clear(); uszDraw(msg); };
+$('usz-open').addEventListener('click', () => { uw = [...state.usizes]; usel.clear(); $('usz-in').value = ''; uszDraw(); $('usz').showModal(); });
+$('usz-tbl').addEventListener('click', ev => {
+  const tr = ev.target.closest('tbody tr'); if (!tr) return;
+  const i = +tr.dataset.i; usel.has(i) ? usel.delete(i) : usel.add(i); tr.classList.toggle('active'); uszMsg();
+});
+function uszAdd() {
+  const add = parseCuts($('usz-in').value, 1000); if (!add.length) return uszMsg('입경을 µm 단위 숫자로 적어 주세요');
+  const n0 = uw.length; uszSet(uw.concat(add));
+  if (uw.length - n0 < add.length) uszMsg(uw.length >= 200 ? '입경은 200개까지만 넣을 수 있어요' : '이미 있는 입경은 빼고 넣었어요');
+  $('usz-in').value = ''; $('usz-in').focus();
+}
+$('usz-add').addEventListener('click', uszAdd);
+$('usz-in').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); uszAdd(); } });
+$('usz-del').addEventListener('click', () => { if (!usel.size) return uszMsg('지울 입경을 목록에서 눌러 고르세요'); uszSet(uw.filter((_, i) => !usel.has(i))); });
+$('usz-clear').addEventListener('click', () => uszSet([]));
+$('usz-gen').addEventListener('click', () => {
+  const lo = +$('usz-lo').value, hi = +$('usz-hi').value, n = Math.round(+$('usz-n').value);
+  if (!(lo > 0 && hi > lo)) return uszMsg('최대 입경이 최소 입경보다 커야 해요');
+  if (!(n >= 1 && n <= 199)) return uszMsg('구간 수는 1–199 사이로 적어 주세요');
+  uszSet(genSizes(lo, hi, n));
+});
+$('usz-cancel').addEventListener('click', () => $('usz').close());
+$('usz-ok').addEventListener('click', () => {
+  $('usz').close();
+  $('usizes').value = uw.join(', '); $('usizes').dispatchEvent(new Event('input'));
+  toast(uw.length ? `사용자 입경 ${uw.length}개를 적용했어요` : '장비 채널로 되돌렸어요');
+});
 $('usizes-file').addEventListener('change', async ev => {
   const fl = ev.target.files[0]; ev.target.value = ''; if (!fl) return;
   const { v, bad } = sizParse(await fl.text());
-  if (!v.length) return toast('사이즈 파일에서 입경을 찾지 못했어요');
-  $('usizes').value = parseCuts(v.join(','), 200).join(', '); $('usizes').dispatchEvent(new Event('input'));
-  toast(`${fl.name}: 입경 ${state.usizes.length}개를 불러왔어요${bad.length ? ` (읽지 못한 줄 ${bad.length}개 건너뜀: ${bad.slice(0, 2).join(' / ')})` : ''}`);
+  if (!v.length) return uszMsg('사이즈 파일에서 입경을 찾지 못했어요');
+  uszSet(v); uszMsg(`${fl.name}: 입경 ${uw.length}개를 불러왔어요${bad.length ? ` (읽지 못한 줄 ${bad.length}개 건너뜀)` : ''} · 확인을 눌러야 적용돼요`);
 });
 $('usizes-save').addEventListener('click', async () => {
-  if (state.usizes.length < 2) return toast('사이즈 파일은 입경이 2개 이상 있어야 해요 (입경 사이가 한 구간).');
-  const text = sizText(state.usizes);
+  if (uw.length < 2) return uszMsg('사이즈 파일은 입경이 2개 이상 있어야 해요 (입경 사이가 한 구간)');
+  const text = sizText(uw);
   if (!lib.on) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'user_sizes.siz'; a.click(); return; }
-  try { const n = await api().save_siz('user_sizes.siz', text); if (n) toast(`${n} 저장했어요`); }
-  catch (e) { toast('사이즈 파일을 저장하지 못했어요: ' + (e.message || e)); }
+  try { const n = await api().save_siz('user_sizes.siz', text); if (n) uszMsg(`${n} 저장했어요`); }
+  catch (e) { uszMsg('사이즈 파일을 저장하지 못했어요: ' + (e.message || e)); }
 });
 $('mass').addEventListener('input', () => { const v = parseFloat($('mass').value); state.mass = v > 0 ? v : null; renderYield(); });
 $('presets').addEventListener('click', ev => {
