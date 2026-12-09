@@ -21,7 +21,7 @@ from pathlib import Path
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 SETTINGS = APP_DIR / "psa_viewer_settings.json"
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-DOCS = {"library": "library.json", "calib": "calib.json"}  # JS가 고를 수 있는 목록 파일 (그 밖의 이름은 KeyError)
+DOCS = {"library": "library.json", "calib": "calib.json", "logo": "logo.json"}  # JS가 고를 수 있는 목록 파일 (그 밖의 이름은 KeyError)
 OPENABLE = (".ngb", ".mea")
 
 

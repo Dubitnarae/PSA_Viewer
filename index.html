@@ -150,15 +150,16 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 .sig2 h3 { margin-top: 4px; }
 .lsvg svg { width: 100%; height: auto; display: block; }
 /* 인쇄: 앱 화면 대신 장비 보고서 양식(#report)만 찍음 */
-#report { display: none; }
+/* 화면에서는 밖에 숨겨 둠(display:none 이면 로고 그림을 인쇄 순간에 처음 읽다가 인쇄가 멈춤) */
+#report { position: absolute; left: -10000px; top: 0; width: 186mm; }
 @media print {
-  @page { size: A4; margin: 11mm 12mm; }
+  @page { size: A4; margin: 0; } /* 여백 0 이면 브라우저 날짜·제목 머리글이 찍힐 자리가 없음 */
   html, body { background: #fff !important; }
   body { padding: 0; margin: 0; }
   body > :not(#report) { display: none !important; }
-  #report { display: block; color: #111; font: 8.5pt/1.4 var(--sans); letter-spacing: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #report { position: static; width: auto; display: block; color: #111; font: 8.5pt/1.4 var(--sans); letter-spacing: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
-.rp-page { display: flex; flex-direction: column; min-height: 268mm; break-after: page; }
+.rp-page { display: flex; flex-direction: column; box-sizing: border-box; min-height: 296mm; padding: 11mm 12mm 9mm; break-after: page; }
 .rp-page:last-child { break-after: auto; }
 .rp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; border-bottom: 2.2pt solid #111; padding-bottom: 2mm; }
 .rp-title { font-size: 18pt; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
@@ -168,9 +169,10 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 .rp-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
 #report table { width: 100%; border-collapse: collapse; font-size: 8pt; break-inside: avoid; }
 #report th, #report td { padding: .45mm 1.5mm; border-bottom: .4pt solid #ccc; white-space: normal; position: static; background: none; font-family: var(--sans); font-variant-numeric: tabular-nums; }
-#report table.rp-sign { width: auto; font-size: 7.5pt; }
-.rp-sign th, .rp-sign td { border: .6pt solid #555 !important; width: 17mm; text-align: center; padding: .6mm 1mm !important; }
-.rp-sign td { height: 10mm; }
+.rp-logo img { display: block; max-width: 90mm; width: auto; object-fit: contain; object-position: right bottom; }
+.logo-prev { min-height: 60px; display: flex; align-items: center; justify-content: center; background: repeating-conic-gradient(var(--fill) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.logo-prev img { max-width: 100%; object-fit: contain; }
+.field input[type=range] { width: 160px; padding: 0; border: 0; }
 #report .rp-sv th, #report .rp-sv td { font-size: 6.5pt; padding: .4mm .2mm; white-space: nowrap; }
 .rp-kv th { text-align: left; font-weight: 500; color: #444; width: 34%; }
 .rp-kv td { text-align: left; overflow-wrap: anywhere; }
@@ -178,7 +180,7 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 .rp-grid thead th, .rp-cmp thead th, .rp-grid tbody th { background: #f0f0f2 !important; font-weight: 600; color: #222; }
 .rp-grid + .rp-grid { margin-top: 1mm; }
 .rp-s { font-size: 6.5pt; font-weight: 400; color: #666; }
-.rp-cmp td { text-align: right; } .rp-cmp td:first-child, .rp-cmp td.txt { text-align: left; }
+.rp-cmp td { text-align: right; } #report .rp-cmp td { white-space: nowrap; } .rp-cmp th.l, .rp-cmp td.fn { display: none; } .rp-cmp td:first-child, .rp-cmp td.txt { text-align: left; }
 #report tr.active td { background: none; }
 .rp-chart svg { width: 100%; height: auto; display: block; margin-top: 1.5mm; }
 .rp-legend { display: flex; flex-wrap: wrap; gap: 1mm 4mm; font-size: 7.5pt; margin-top: 1mm; }
@@ -199,12 +201,33 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
     </div>
     <div class="tools">
       <button class="btn" id="print" type="button">보고서 인쇄</button>
+      <button class="btn" id="logo-btn" type="button">보고서 로고</button>
       <button class="btn" id="proj-open" type="button" hidden>작업 열기</button>
       <button class="btn" id="proj-save" type="button" hidden>작업 저장</button>
       <label class="btn primary" for="file-input">파일 열기 (.ngb · .mea)</label>
       <input id="file-input" type="file" accept=".ngb,.mea" multiple hidden>
     </div>
   </header>
+
+  <section class="panel" id="logo-panel" hidden>
+    <div class="panel-head">
+      <h2>보고서 로고</h2>
+      <div class="tools">
+        <label class="btn" for="logo-file">이미지 고르기</label><input id="logo-file" type="file" accept="image/*" hidden>
+        <button class="btn danger" id="logo-del" type="button">로고 지우기</button>
+        <button class="btn" id="logo-close" type="button">닫기</button>
+      </div>
+    </div>
+    <p class="note">보고서 각 쪽 오른쪽 위에 들어가요. 크기는 비율을 지킨 채 높이로 정하고, 테두리 여백은 상하좌우 자르기로 덜어 내요. 바꾸면 바로 저장돼요.</p>
+    <div class="logo-prev" id="logo-prev"></div>
+    <div class="ctrl" id="logo-ctrl">
+      <div class="field"><label for="logo-h">높이 <span id="logo-h-v"></span></label><input id="logo-h" type="range" min="5" max="35" step="0.5"></div>
+      <div class="field"><label for="logo-t">위 자르기 <span id="logo-t-v"></span></label><input id="logo-t" type="range" min="0" max="45" step="0.5"></div>
+      <div class="field"><label for="logo-b">아래 자르기 <span id="logo-b-v"></span></label><input id="logo-b" type="range" min="0" max="45" step="0.5"></div>
+      <div class="field"><label for="logo-l">왼쪽 자르기 <span id="logo-l-v"></span></label><input id="logo-l" type="range" min="0" max="45" step="0.5"></div>
+      <div class="field"><label for="logo-r">오른쪽 자르기 <span id="logo-r-v"></span></label><input id="logo-r" type="range" min="0" max="45" step="0.5"></div>
+    </div>
+  </section>
 
   <div class="rail" id="rail" aria-label="불러온 파일"></div>
   <div id="warns"></div>
@@ -361,7 +384,7 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 </div>
 <div class="drop" id="drop" hidden>.ngb · .mea 파일을 놓으면 추가돼요</div>
 <div class="toast" id="toast" hidden></div>
-<div id="report"></div>
+<div id="report" aria-hidden="true"></div>
 
 <script src="version.js"></script>
 <script src="cfb.min.js"></script>
@@ -944,9 +967,9 @@ function renderCompare() {
   const nMeas = state.files.filter(e => !isCalc(e)).length;
   if (nMeas >= 2) {
     const st = Object.fromEntries(CMP.map(c => [c[0], stats(c[0])]));
-    html += `<tfoot><tr><td class="txt">측정 평균 (n=${nMeas})</td><td></td><td></td>${CMP.map(c => `<td>${st[c[0]] ? f(st[c[0]].m, c[2]) : '—'}</td>`).join('')}</tr>
-      <tr><td class="txt">표준편차</td><td></td><td></td>${CMP.map(c => `<td>${st[c[0]] ? f(st[c[0]].sd, c[2] + 1) : '—'}</td>`).join('')}</tr>
-      <tr><td class="txt">변동계수 (%)</td><td></td><td></td>${CMP.map(c => { const x = st[c[0]]; if (!x || x.rsd == null) return '<td>—</td>'; const over = ISO[c[0]] && x.rsd > ISO[c[0]]; return `<td class="${over ? 'over' : ''}">${f(x.rsd, 1)}${over ? ' 초과' : ''}</td>`; }).join('')}</tr></tfoot>`;
+    html += `<tfoot><tr><td class="txt">측정 평균 (n=${nMeas})</td><td class="fn"></td><td></td>${CMP.map(c => `<td>${st[c[0]] ? f(st[c[0]].m, c[2]) : '—'}</td>`).join('')}</tr>
+      <tr><td class="txt">표준편차</td><td class="fn"></td><td></td>${CMP.map(c => `<td>${st[c[0]] ? f(st[c[0]].sd, c[2] + 1) : '—'}</td>`).join('')}</tr>
+      <tr><td class="txt">변동계수 (%)</td><td class="fn"></td><td></td>${CMP.map(c => { const x = st[c[0]]; if (!x || x.rsd == null) return '<td>—</td>'; const over = ISO[c[0]] && x.rsd > ISO[c[0]]; return `<td class="${over ? 'over' : ''}">${f(x.rsd, 1)}${over ? ' 초과' : ''}</td>`; }).join('')}</tr></tfoot>`;
     note.hidden = false;
   } else note.hidden = true;
   t.innerHTML = html;
@@ -1448,7 +1471,7 @@ function rpChart(files) {
   s += `<text transform="translate(12 ${PT + PH / 2}) rotate(-90)" text-anchor="middle">빈도 q (%)</text><text transform="translate(${W - 8} ${PT + PH / 2}) rotate(90)" text-anchor="middle">누적 이하 Q (%)</text>`;
   return s + `<text x="${ML + PW / 2}" y="${H - 3}" text-anchor="middle">입경 (µm)</text></svg>`;
 }
-const rpHead = sub => `<div class="rp-head"><div><div class="rp-title">입도 분석 보고서</div><div class="rp-sub">Particle Size Analysis Report · ${esc(sub)}</div></div><table class="rp-sign"><tr><th>작성</th><th>검토</th><th>승인</th></tr><tr><td></td><td></td><td></td></tr></table></div>`;
+const rpHead = sub => `<div class="rp-head"><div><div class="rp-title">입도 분석 보고서</div><div class="rp-sub">Particle Size Analysis Report · ${esc(sub)}</div></div><div class="rp-logo">${logo.cut ? `<img src="${logo.cut}" alt="" style="height:${logo.h}mm">` : ''}</div></div>`;
 const rpFoot = (left, n, N) => `<div class="rp-foot"><span>PSA 입도 뷰어 v${esc(APP_VERSION)} · Developed by ${esc(APP_AUTHOR)}</span><span>${esc(left)}</span><span>${n} / ${N}</span></div>`;
 const rpRows = rows => rows.filter(r => r && r[1] != null && r[1] !== '');
 const rpKV = rows => `<table class="rp-kv">${rpRows(rows).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
@@ -1508,10 +1531,69 @@ function buildReport() {
   }
   $('report').innerHTML = h;
 }
-window.addEventListener('beforeprint', () => { document.documentElement.dataset.theme = 'light'; buildReport(); });
-window.addEventListener('afterprint', () => { delete document.documentElement.dataset.theme; });
-$('print').addEventListener('click', () => {
+let rpFresh = false; // 버튼으로 인쇄할 때는 미리 만들고 그림까지 읽어 둠. Ctrl+P 처럼 바로 인쇄될 때만 여기서 만듦
+window.addEventListener('beforeprint', () => { document.documentElement.dataset.theme = 'light'; if (!rpFresh) buildReport(); });
+
+/* ---------- 보고서 로고: 원본(긴 변 1200px로 줄임)과 자르기·높이를 저장, 인쇄에는 잘라 낸 그림을 씀 ---------- */
+const logo = { src: '', h: 14, t: 0, b: 0, l: 0, r: 0, cut: '', img: null };
+const LOGO_K = ['h', 't', 'b', 'l', 'r'];
+function logoCut() {
+  const im = logo.img;
+  if (!im) { logo.cut = ''; return; }
+  const W = im.naturalWidth, H = im.naturalHeight;
+  const sx = W * logo.l / 100, sy = H * logo.t / 100, sw = Math.max(1, W * (1 - (logo.l + logo.r) / 100)), sh = Math.max(1, H * (1 - (logo.t + logo.b) / 100));
+  const c = document.createElement('canvas'); c.width = Math.round(sw); c.height = Math.round(sh);
+  c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  logo.cut = c.toDataURL('image/png');
+}
+function logoShow() {
+  LOGO_K.forEach(k => { $('logo-' + k).value = logo[k]; $(`logo-${k}-v`).textContent = k === 'h' ? `${logo.h} mm` : `${logo[k]} %`; });
+  $('logo-del').hidden = $('logo-ctrl').hidden = !logo.src;
+  $('logo-prev').innerHTML = logo.cut ? `<img src="${logo.cut}" alt="로고 미리보기" style="height:${logo.h}mm">` : '<span class="note" style="margin:0">로고가 없어요. “이미지 고르기”로 넣어 주세요. (PNG·JPG, 배경이 투명한 PNG가 가장 깔끔해요)</span>';
+}
+function logoSet(g) {
+  LOGO_K.forEach(k => { if (isFinite(g[k])) logo[k] = +g[k]; });
+  logo.src = g.src || '';
+  if (!logo.src) { logo.img = null; logoCut(); logoShow(); return; }
+  const im = new Image();
+  im.onload = () => { logo.img = im; logoCut(); logoShow(); };
+  im.onerror = () => toast('로고 그림을 읽지 못했어요. 다른 그림으로 바꿔 주세요.');
+  im.src = logo.src;
+}
+async function logoSave() {
+  const keep = logo.src ? [{ src: logo.src, h: logo.h, t: logo.t, b: logo.b, l: logo.l, r: logo.r }] : [];
+  try { if (lib.on) await api().lib_save(JSON.stringify(keep), 'logo'); else localStorage.setItem('psa.logo', JSON.stringify(keep)); }
+  catch (e) { toast('로고를 저장하지 못했어요. 그림이 너무 크면 더 작은 파일로 바꿔 주세요.'); }
+}
+try { const g = JSON.parse(localStorage.getItem('psa.logo') || '[]')[0]; if (g) logoSet(g); } catch (e) {}
+logoShow();
+$('logo-btn').addEventListener('click', () => { $('logo-panel').hidden = !$('logo-panel').hidden; logoShow(); });
+$('logo-close').addEventListener('click', () => { $('logo-panel').hidden = true; });
+$('logo-del').addEventListener('click', () => { logoSet({ src: '' }); logoSave(); });
+$('logo-file').addEventListener('change', ev => {
+  const file = ev.target.files[0]; ev.target.value = '';
+  if (!file) return;
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    logoSet({ src: c.toDataURL('image/png'), h: logo.h, t: 0, b: 0, l: 0, r: 0 }); logoSave();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast(`${file.name}: 그림 파일로 읽지 못했어요.`); };
+  im.src = url;
+});
+LOGO_K.forEach(k => {
+  $('logo-' + k).addEventListener('input', ev => { logo[k] = +ev.target.value; if (k !== 'h') logoCut(); logoShow(); });
+  $('logo-' + k).addEventListener('change', logoSave);
+});
+
+window.addEventListener('afterprint', () => { delete document.documentElement.dataset.theme; rpFresh = false; });
+$('print').addEventListener('click', async () => {
   if (!state.files.length) return toast('먼저 측정 파일을 열어 주세요');
+  buildReport();
+  await Promise.all([...$('report').querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  rpFresh = true;
   window.print();
 });
 
@@ -1763,6 +1845,7 @@ async function libInitOnce() {
   lib.on = true; // 읽기에 성공했을 때만 켠다 — 실패한 채 저장하면 기존 목록을 빈 목록으로 덮어쓰게 됨
   $('lib-panel').hidden = $('proj-open').hidden = $('proj-save').hidden = false;
   try { $('lib-dir').textContent = (await api().info()).data_dir; } catch (e) {}
+  try { const g = JSON.parse(await api().lib_load('logo'))[0]; if (g) logoSet(g); } catch (e) {}
   try { const c = JSON.parse(await api().lib_load('calib')); if (Array.isArray(c)) calib.rows = c; }
   catch (e) { calib.broken = true; toast('보정 기록(calib.json)을 읽지 못했어요. 저장 폴더의 calib.json.bak으로 복구할 수 있어요.'); }
   renderLib(); refreshMix(); renderMix();
