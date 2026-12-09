@@ -80,6 +80,7 @@ def check_update(window):
     except Exception as e:
         window.create_confirmation_dialog("업데이트 실패", f"업데이트하지 못했습니다. 지금 버전을 계속 씁니다.\n\n{e}")
         return
+    api._quitting = True
     window.destroy()
 
 
@@ -96,4 +97,22 @@ if __name__ == "__main__":
     api._window = win
     api._page = str(base / "index.html")
     serve(api, win)
+
+    def on_closing():
+        """X를 누르면 바로 닫지 않고 화면에 "작업을 저장할까요?"를 묻게 한다. 물을 게 없거나 화면이 응답하지 않으면 그냥 닫는다."""
+        if api._quitting:
+            return True
+
+        def ask():
+            try:
+                asked = win.evaluate_js("askClose()")
+            except Exception:
+                asked = False
+            if asked is not True:
+                api.quit()
+
+        threading.Thread(target=ask, daemon=True).start()
+        return False
+
+    win.events.closing += on_closing
     webview.start(check_update, win)

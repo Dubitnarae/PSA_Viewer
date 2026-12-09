@@ -149,6 +149,13 @@ details.cols { margin: 0 0 10px; } details.cols summary { cursor: pointer; color
 @media (max-width: 880px) { .sig2 { grid-template-columns: 1fr; } }
 .sig2 h3 { margin-top: 4px; }
 .lsvg svg { width: 100%; height: auto; display: block; }
+dialog.dlg { border: 0; border-radius: 18px; padding: 22px 24px; background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.3); width: min(1000px, 94vw); }
+dialog.dlg::backdrop { background: rgba(0,0,0,.35); }
+.dlg-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 16px; }
+.dlg-foot .note { margin: 0 auto 0 0; }
+#pick-tbl tbody tr { cursor: pointer; user-select: none; }
+#pick-tbl tbody tr:hover td { background: var(--bg); }
+#pick-tbl tbody tr.active td { background: var(--accent-soft); }
 /* 인쇄: 앱 화면 대신 장비 보고서 양식(#report)만 찍음 */
 /* 화면에서는 밖에 숨겨 둠(display:none 이면 로고 그림을 인쇄 순간에 처음 읽다가 인쇄가 멈춤) */
 #report { position: absolute; left: -10000px; top: 0; width: 186mm; }
@@ -209,6 +216,7 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
     <div class="tools">
       <button class="btn" id="print" type="button">보고서 인쇄</button>
       <button class="btn" id="logo-btn" type="button">보고서 로고</button>
+      <select class="search sel" id="proj-recent" aria-label="최근 작업" hidden><option value="">최근 작업</option></select>
       <button class="btn" id="proj-open" type="button" hidden>작업 열기</button>
       <button class="btn" id="proj-save" type="button" hidden>작업 저장</button>
       <label class="btn primary" for="file-input">파일 열기 (.ngb · .mea)</label>
@@ -392,6 +400,17 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
 <div class="drop" id="drop" hidden>.ngb · .mea 파일을 놓으면 추가돼요</div>
 <div class="toast" id="toast" hidden></div>
 <div id="report" aria-hidden="true"></div>
+<dialog class="dlg" id="pick" aria-labelledby="pick-title">
+  <h2 id="pick-title"></h2>
+  <p class="note" style="margin:6px 0 12px">그래프에 넣을 기록을 고르세요(최대 8개). 줄을 누르면 선택되고, 두 번 누르면 그 기록만 바로 열려요. 고르지 않은 기록도 데이터 목록에는 모두 저장돼요.</p>
+  <div class="tbl-wrap scroll" style="max-height:62vh"><table id="pick-tbl"></table></div>
+  <div class="dlg-foot"><span class="note" id="pick-n"></span><button class="btn" id="pick-cancel" type="button">취소</button><button class="btn primary" id="pick-ok" type="button">선택 열기</button></div>
+</dialog>
+<dialog class="dlg" id="ask-close" style="width:min(460px,94vw)" aria-labelledby="ask-close-t">
+  <h2 id="ask-close-t">작업을 저장할까요?</h2>
+  <p class="note" style="margin:8px 0 0">열어 둔 측정 기록과 분급 기준을 작업 파일(.psa)로 저장하면 다음에 “최근 작업”에서 그대로 다시 열 수 있어요.</p>
+  <div class="dlg-foot"><button class="btn" id="close-cancel" type="button">취소</button><button class="btn danger" id="close-no" type="button">저장 안 함</button><button class="btn primary" id="close-yes" type="button">저장</button></div>
+</dialog>
 
 <script src="version.js"></script>
 <script src="cfb.min.js"></script>
@@ -722,11 +741,11 @@ async function readFiles(list) {
       try { ms = parseMEA(u8); } catch (err) { ms = []; }
       if (!ms.length) { toast(`${file.name}: 측정 기록을 찾지 못했어요. Mastersizer 2000 .mea 파일인지 확인해 주세요.`); continue; }
       const it = { name: file.name, u8, models: ms }; items.push(it);
-      ms.forEach(m => batch.push({ name: recName(file.name, m), model: m, it }));
-      if (ms.length > 1) toast(`${file.name}: 측정 기록 ${ms.length}건을 불러왔어요`);
+      const pick = ms.length > 1 ? await pickRecords(file.name, ms) : ms; // 공식 프로그램처럼 기록 목록에서 골라 엶
+      pick.forEach(m => batch.push({ name: recName(file.name, m), model: m, it }));
     } else toast(`${file.name}: .ngb 또는 .mea 파일만 열 수 있어요.`);
   }
-  if (!batch.length) return;
+  if (!items.length) return;
   await libAdd(items); // 화면에는 8개까지만 겹쳐 보이지만 목록에는 전부 저장
   batch.forEach(b => (b.sha = b.it.sha));
   showBatch(batch);
@@ -1824,23 +1843,83 @@ $('lib-move').addEventListener('click', async () => {
   try { const d = await api().change_dir(); if (d) { $('lib-dir').textContent = d; toast('저장 위치를 바꿨어요'); } }
   catch (e) { toast('저장 위치를 바꾸지 못했어요: ' + (e.message || e)); }
 });
-$('proj-save').addEventListener('click', async () => {
+// 마지막으로 저장·연 작업 상태 — 닫을 때 이것과 다르면 저장할지 물음
+let savedSnap = JSON.stringify([[], $('cuts').value, null]);
+const projSnap = () => JSON.stringify([state.files.filter(e => e.sha).map(e => [e.sha, e.model.record || 1]), $('cuts').value, state.mass]);
+$('proj-save').addEventListener('click', () => projSave());
+async function projSave() {
   const files = state.files.filter(e => e.sha);
-  if (!files.length) return toast('저장할 파일이 없어요. 측정 파일을 먼저 열어 주세요 (예시 파일은 저장되지 않아요).');
+  if (!files.length) { toast('저장할 파일이 없어요. 측정 파일을 먼저 열어 주세요 (예시 파일은 저장되지 않아요).'); return false; }
   const proj = { app: 'PSA_Viewer', version: APP_VERSION, saved: new Date().toISOString(), cuts: $('cuts').value, mass: state.mass,
     files: files.map(e => ({ sha: e.sha, record: e.model.record || 1, name: e.name })) };
   const day = new Date(), nm = `${day.getFullYear()}${pad2(day.getMonth() + 1)}${pad2(day.getDate())}_${files[0].model.meta.sample}`.replace(/[\\/:*?"<>|]/g, '_');
-  try { const n = await api().project_save(JSON.stringify(proj, null, 1), nm + '.psa'); if (n) toast(`${n} 저장했어요`); }
-  catch (e) { toast('작업을 저장하지 못했어요: ' + (e.message || e)); }
-});
-$('proj-open').addEventListener('click', async () => {
+  const snap = projSnap();
+  try { const n = await api().project_save(JSON.stringify(proj, null, 1), nm + '.psa'); if (!n) return false; toast(`${n} 저장했어요`); savedSnap = snap; recentLoad(); return true; }
+  catch (e) { toast('작업을 저장하지 못했어요: ' + (e.message || e)); return false; }
+}
+async function projOpen(text) {
   let proj;
-  try { const s = await api().project_open(); if (!s) return; proj = JSON.parse(s); } catch (e) { return toast('작업 파일을 열지 못했어요'); }
+  try { proj = JSON.parse(text); } catch (e) { return toast('작업 파일을 열지 못했어요'); }
   if (!proj || !Array.isArray(proj.files)) return toast('PSA 작업 파일이 아니에요');
   if (proj.cuts != null) { $('cuts').value = proj.cuts; state.cuts = parseCuts(proj.cuts); }
   $('mass').value = proj.mass || ''; state.mass = proj.mass > 0 ? proj.mass : null;
   await openRecords(proj.files, true);
+  savedSnap = projSnap(); recentLoad();
+}
+$('proj-open').addEventListener('click', async () => {
+  let s; try { s = await api().project_open(); } catch (e) { return toast('작업 파일을 열지 못했어요'); }
+  if (s) projOpen(s);
 });
+async function recentLoad() {
+  let list = []; try { list = await api().project_recent(); } catch (e) {}
+  const sel = $('proj-recent'); sel.hidden = !list.length;
+  sel.innerHTML = '<option value="">최근 작업</option>' + list.map(r => `<option value="${esc(r.path)}" title="${esc(r.path)}">${esc(r.name)} · ${esc(shortTime(new Date(r.mtime)))}</option>`).join('');
+}
+$('proj-recent').addEventListener('change', async ev => {
+  const path = ev.target.value; ev.target.value = '';
+  if (!path) return;
+  let s = null; try { s = await api().project_read(path); } catch (e) {}
+  if (s) projOpen(s); else { toast('작업 파일을 찾지 못했어요 (옮겨졌거나 지워졌어요)'); recentLoad(); }
+});
+// X를 누르면 app.py 가 부름: 물어볼 게 있으면 창을 띄우고 true, 아니면 false (그러면 바로 닫힘)
+function askClose() {
+  if (!lib.on || !state.files.some(e => e.sha) || projSnap() === savedSnap) return false;
+  if (!$('ask-close').open) $('ask-close').showModal();
+  return true;
+}
+$('close-cancel').addEventListener('click', () => $('ask-close').close());
+$('close-no').addEventListener('click', () => api().quit());
+$('close-yes').addEventListener('click', async () => { $('ask-close').close(); if (await projSave()) api().quit(); });
+
+/* ---------- .mea 기록 고르기 (공식 프로그램의 Records 목록처럼) ---------- */
+function pickRecords(name, ms) {
+  return new Promise(res => {
+    const d = $('pick'), t = $('pick-tbl'), sel = new Set();
+    $('pick-title').textContent = `${name} · 기록 ${ms.length}건`;
+    t.innerHTML = `<thead><tr><th><input type="checkbox" id="pick-all" aria-label="모두 선택"></th><th>번호</th><th class="l">시료명</th><th>D10 (µm)</th><th>D50 (µm)</th><th>D90 (µm)</th><th>D[4,3] (µm)</th><th>가중 잔차</th><th class="l">측정 일시</th></tr></thead><tbody>` +
+      ms.map((m, i) => `<tr data-i="${i}"><td><input type="checkbox" data-i="${i}" aria-label="기록 ${m.record} 선택"></td><td>${m.record}</td><td class="txt">${esc(m.meta.sample)}</td><td>${f(m.results.D10, 3)}</td><td>${f(m.results.D50, 3)}</td><td>${f(m.results.D90, 3)}</td><td>${f(m.results.D43, 3)}</td><td>${f(m.results.WResidual, 3)}</td><td class="txt">${fmtTime(m.meta.measTime)}</td></tr>`).join('') + '</tbody>';
+    const sync = msg => {
+      t.querySelectorAll('tbody input').forEach(c => { c.checked = sel.has(+c.dataset.i); c.closest('tr').classList.toggle('active', c.checked); });
+      $('pick-all').checked = sel.size === ms.length;
+      $('pick-n').textContent = msg || `${sel.size}건 선택`;
+    };
+    const done = v => { d.onclose = null; d.close(); t.onclick = t.ondblclick = null; res(v); };
+    t.onclick = ev => {
+      if (ev.target.id === 'pick-all') { ms.forEach((_, i) => ev.target.checked ? sel.add(i) : sel.delete(i)); return sync(); }
+      const tr = ev.target.closest('tr[data-i]'); if (!tr) return;
+      const i = +tr.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); sync();
+    };
+    t.ondblclick = ev => { const tr = ev.target.closest('tr[data-i]'); if (tr) done([ms[+tr.dataset.i]]); };
+    $('pick-ok').onclick = () => {
+      if (!sel.size) return sync('열 기록을 골라 주세요');
+      if (sel.size > 8) return sync('한 번에 8개까지 겹쳐 볼 수 있어요');
+      done([...sel].sort((a, b) => a - b).map(i => ms[i]));
+    };
+    $('pick-cancel').onclick = () => done([]);
+    d.onclose = () => res([]); // Esc
+    sync(); d.showModal();
+  });
+}
 // 시작 때 두 경로(boot·pywebviewready)에서 불려도 한 번만 실행
 let libInitP = null;
 function libInit() {
@@ -1853,6 +1932,7 @@ async function libInitOnce() {
   catch (e) { $('warns').innerHTML = '<div class="warn">데이터 목록(library.json)을 읽지 못해 저장 기능을 껐어요. 저장 폴더의 library.json.bak으로 복구할 수 있어요.</div>'; return; }
   lib.on = true; // 읽기에 성공했을 때만 켠다 — 실패한 채 저장하면 기존 목록을 빈 목록으로 덮어쓰게 됨
   $('lib-panel').hidden = $('proj-open').hidden = $('proj-save').hidden = false;
+  recentLoad();
   try { $('lib-dir').textContent = (await api().info()).data_dir; } catch (e) {}
   try { const g = JSON.parse(await api().lib_load('logo'))[0]; if (g) logoSet(g); } catch (e) {}
   try { const c = JSON.parse(await api().lib_load('calib')); if (Array.isArray(c)) calib.rows = c; }

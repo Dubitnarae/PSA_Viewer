@@ -58,6 +58,7 @@ class Api:
         self._page = None  # index.html 경로 (app.py가 넣음) — 인쇄 창도 같은 화면 파일로 연다
         self._report = ""  # 인쇄 창이 take_report로 가져갈 보고서 HTML
         self._print_win = None
+        self._quitting = False  # True면 닫기 확인 없이 닫힘 (app.py 의 closing 이벤트가 봄)
 
     def _dir(self) -> Path:
         d = self._base
@@ -167,11 +168,47 @@ class Api:
         if p.suffix.lower() != ".psa":
             p = p.with_name(p.name + ".psa")
         _atomic_write(p, text.encode("utf-8"))
+        self._recent_add(p)
         return p.name
 
     def project_open(self):
         p = self._dialog("OPEN", directory=str(self._dir() / "projects"), file_types=("PSA 작업 파일 (*.psa)",))
-        return p.read_text(encoding="utf-8") if p else None
+        return self.project_read(str(p)) if p else None
+
+    def project_read(self, path: str):
+        """최근 작업에서 고른 .psa 를 읽는다. 없어졌으면 None (목록에서도 빠짐)."""
+        p = Path(path)
+        if p.suffix.lower() != ".psa" or not p.is_file():
+            return None
+        text = p.read_text(encoding="utf-8")
+        self._recent_add(p)
+        return text
+
+    def project_recent(self):
+        """최근에 저장·연 작업 파일 (최신 순, 지금 있는 것만)."""
+        out = []
+        for s in self._recent_load():
+            p = Path(s)
+            if p.is_file():
+                out.append({"path": str(p), "name": p.stem, "mtime": p.stat().st_mtime * 1000})
+        return out
+
+    def _recent_load(self) -> list:
+        try:
+            v = json.loads((self._dir() / "recent.json").read_text(encoding="utf-8"))
+            return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
+        except (OSError, ValueError):
+            return []
+
+    def _recent_add(self, p: Path) -> None:
+        s = str(p.resolve())
+        items = [s] + [x for x in self._recent_load() if x.lower() != s.lower()]
+        _atomic_write(self._dir() / "recent.json", json.dumps(items[:12], ensure_ascii=False).encode("utf-8"))
+
+    # ---------- 닫기 ----------
+    def quit(self) -> None:
+        self._quitting = True
+        self._window.destroy()
 
     # ---------- 내보내기·폴더 ----------
     def save_text(self, name: str, text: str):
@@ -212,6 +249,10 @@ if __name__ == "__main__":  # 자체 점검: python storage.py
         assert base64.b64decode(api.read_original(sha)) == raw
         assert api.read_original("../library") is None
         assert api.lib_load() == "[]"
+        pj = Path(t) / "projects" / "a.psa"; pj.write_text('{"files": []}', encoding="utf-8")
+        assert api.project_read(str(pj)) == '{"files": []}' and api.project_read(str(Path(t) / "library.json")) is None
+        assert [r["name"] for r in api.project_recent()] == ["a"]
+        pj.unlink(); assert api.project_recent() == []  # 지워진 파일은 목록에서 빠짐
         api.lib_save('[{"key": 1}]'); api.lib_save('[{"key": 2}]')
         assert json.loads(api.lib_load())[0]["key"] == 2
         assert json.loads((Path(t) / "library.json.bak").read_text())[0]["key"] == 1
