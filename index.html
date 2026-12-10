@@ -190,7 +190,7 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
 #report th, #report td { padding: .45mm 1.5mm; border-bottom: .4pt solid #ccc; white-space: normal; position: static; background: none; font-family: var(--sans); font-variant-numeric: tabular-nums; }
 .rp-logo img { display: block; max-width: 90mm; width: auto; object-fit: contain; object-position: right bottom; }
 .def-logo { display: inline-flex; align-items: center; gap: 2mm; height: 11mm; color: #1d1d1f; font-family: var(--sans); text-align: left; }
-.def-logo svg { width: 11mm; height: 11mm; flex: none; }
+.def-logo svg { width: 11mm; height: 11mm; flex: none; border-radius: 22%; background: linear-gradient(#2896ff, #0071e3); -webkit-print-color-adjust: exact; print-color-adjust: exact; } /* 바탕을 SVG 그라데이션(id 참조)으로 하면 숨긴 미리보기 쪽 id를 잡아 인쇄에서 빠짐 */
 .def-logo b { display: block; font-size: 15pt; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
 .def-logo span { display: block; font-size: 6.5pt; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: #6e6e73; line-height: 1.3; }
 .logo-prev { min-height: 60px; display: flex; align-items: center; justify-content: center; background: repeating-conic-gradient(var(--fill) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
@@ -1698,8 +1698,8 @@ const DEF_LOGO = (() => {
   const xs = Array.from({ length: 81 }, (_, i) => i / 80), X = u => (16 + 68 * u).toFixed(2);
   const bell = xs.map(u => `${X(u)},${(78 - 56 * 0.78 * Math.exp(-(((u - 0.42) / 0.17) ** 2))).toFixed(2)}`).join(' ');
   const cum = xs.map(u => `${X(u)},${(78 - 56 / (1 + Math.exp(-(u - 0.42) / 0.08))).toFixed(2)}`).join(' ');
-  return `<div class="def-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2896ff"/><stop offset="1" stop-color="#0071e3"/></linearGradient></defs>`
-    + `<rect width="100" height="100" rx="22" fill="url(#dlg)"/><polygon points="16,78 ${bell} 84,78" fill="#fff" fill-opacity=".31"/>`
+  return `<div class="def-logo"><svg viewBox="0 0 100 100" aria-hidden="true">`
+    + `<polygon points="16,78 ${bell} 84,78" fill="#fff" fill-opacity=".31"/>`
     + `<polyline points="${bell}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`
     + `<polyline points="${cum}" fill="none" stroke="#ffd666" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>`
     + `<line x1="16" y1="78" x2="84" y2="78" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`
