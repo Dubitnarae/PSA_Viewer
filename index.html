@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>PSA 입도 뷰어</title>
+<title>빛알 PSA</title>
 <style>
 /* Apple 스타일: 시스템 글꼴, 옅은 회색 바탕 위 흰 카드(그림자), 알약 모양 버튼. 오프라인(exe)이라 웹 글꼴은 쓰지 않음 */
 @font-face { font-family: 'Pretendard'; font-weight: 45 920; font-style: normal; font-display: swap; src: url('fonts/PretendardVariable.woff2') format('woff2-variations'), url('fonts/PretendardVariable.woff2') format('woff2'); }
@@ -218,7 +218,7 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
 <div class="wrap">
   <header>
     <div>
-      <h1>PSA 입도 뷰어 <small id="ver"></small></h1>
+      <h1>빛알 PSA <small id="ver"></small></h1>
       <p class="author" id="author"></p>
       <p class="sub">HORIBA LA-960(.ngb)과 Malvern Mastersizer 2000(.mea) 입도분석 결과를 이 PC 안에서만 읽고 정리해요. 파일은 밖으로 나가지 않습니다.</p>
     </div>
@@ -1619,7 +1619,7 @@ function rpChart(files) {
   return s + `<text x="${ML + PW / 2}" y="${H - 3}" text-anchor="middle">입경 (µm)</text></svg>`;
 }
 const rpHead = sub => `<div class="rp-head"><div><div class="rp-title">입도 분석 보고서</div><div class="rp-sub">Particle Size Analysis Report · ${esc(sub)}</div></div><div class="rp-logo">${logo.cut ? `<img src="${logo.cut}" alt="" style="height:${logo.h}mm">` : DEF_LOGO}</div></div>`;
-const rpFoot = (left, n, N) => `<div class="rp-foot"><span>PSA 입도 뷰어 v${esc(APP_VERSION)} · Developed by ${esc(APP_AUTHOR)}</span><span>${esc(left)}</span><span>${n} / ${N}</span></div>`;
+const rpFoot = (left, n, N) => `<div class="rp-foot"><span>${esc(APP_NAME)} v${esc(APP_VERSION)} · Developed by ${esc(APP_AUTHOR)}</span><span>${esc(left)}</span><span>${n} / ${N}</span></div>`;
 const rpRows = rows => rows.filter(r => r && r[1] != null && r[1] !== '');
 const rpKV = rows => `<table class="rp-kv">${rpRows(rows).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
 // head·side 는 이미 HTML, 칸이 n개를 넘으면 표를 여러 줄로 나눔
@@ -1703,7 +1703,7 @@ const DEF_LOGO = (() => {
     + `<polyline points="${bell}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`
     + `<polyline points="${cum}" fill="none" stroke="#ffd666" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>`
     + `<line x1="16" y1="78" x2="84" y2="78" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`
-    + `<div><b>PSA Viewer</b><span>Particle Size Analysis</span></div></div>`;
+    + `<div><b>빛알 PSA</b><span>Particle Size Analysis</span></div></div>`;
 })();
 function logoCut() {
   const im = logo.img;
