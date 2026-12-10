@@ -189,6 +189,10 @@ body.pw .rp-page { background: #fff; margin-bottom: 6mm; }
 #report table { width: 100%; border-collapse: collapse; font-size: 8pt; break-inside: avoid; }
 #report th, #report td { padding: .45mm 1.5mm; border-bottom: .4pt solid #ccc; white-space: normal; position: static; background: none; font-family: var(--sans); font-variant-numeric: tabular-nums; }
 .rp-logo img { display: block; max-width: 90mm; width: auto; object-fit: contain; object-position: right bottom; }
+.def-logo { display: inline-flex; align-items: center; gap: 2mm; height: 11mm; color: #1d1d1f; font-family: var(--sans); text-align: left; }
+.def-logo svg { width: 11mm; height: 11mm; flex: none; }
+.def-logo b { display: block; font-size: 15pt; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.def-logo span { display: block; font-size: 6.5pt; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: #6e6e73; line-height: 1.3; }
 .logo-prev { min-height: 60px; display: flex; align-items: center; justify-content: center; background: repeating-conic-gradient(var(--fill) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
 .logo-prev img { max-width: 100%; object-fit: contain; }
 .field input[type=range] { width: 160px; padding: 0; border: 0; }
@@ -1614,7 +1618,7 @@ function rpChart(files) {
   s += `<text transform="translate(12 ${PT + PH / 2}) rotate(-90)" text-anchor="middle">빈도 q (%)</text><text transform="translate(${W - 8} ${PT + PH / 2}) rotate(90)" text-anchor="middle">누적 이하 Q (%)</text>`;
   return s + `<text x="${ML + PW / 2}" y="${H - 3}" text-anchor="middle">입경 (µm)</text></svg>`;
 }
-const rpHead = sub => `<div class="rp-head"><div><div class="rp-title">입도 분석 보고서</div><div class="rp-sub">Particle Size Analysis Report · ${esc(sub)}</div></div><div class="rp-logo">${logo.cut ? `<img src="${logo.cut}" alt="" style="height:${logo.h}mm">` : ''}</div></div>`;
+const rpHead = sub => `<div class="rp-head"><div><div class="rp-title">입도 분석 보고서</div><div class="rp-sub">Particle Size Analysis Report · ${esc(sub)}</div></div><div class="rp-logo">${logo.cut ? `<img src="${logo.cut}" alt="" style="height:${logo.h}mm">` : DEF_LOGO}</div></div>`;
 const rpFoot = (left, n, N) => `<div class="rp-foot"><span>PSA 입도 뷰어 v${esc(APP_VERSION)} · Developed by ${esc(APP_AUTHOR)}</span><span>${esc(left)}</span><span>${n} / ${N}</span></div>`;
 const rpRows = rows => rows.filter(r => r && r[1] != null && r[1] !== '');
 const rpKV = rows => `<table class="rp-kv">${rpRows(rows).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`;
@@ -1689,6 +1693,18 @@ window.addEventListener('beforeprint', () => { document.documentElement.dataset.
 /* ---------- 보고서 로고: 원본(긴 변 1200px로 줄임)과 자르기·높이를 저장, 인쇄에는 잘라 낸 그림을 씀 ---------- */
 const logo = { src: '', h: 14, t: 0, b: 0, l: 0, r: 0, cut: '', img: null };
 const LOGO_K = ['h', 't', 'b', 'l', 'r'];
+// 기업 로고가 없을 때 쓰는 기본 로고: 앱 아이콘(make_icon.py 와 같은 그림) + 프로그램 이름
+const DEF_LOGO = (() => {
+  const xs = Array.from({ length: 81 }, (_, i) => i / 80), X = u => (16 + 68 * u).toFixed(2);
+  const bell = xs.map(u => `${X(u)},${(78 - 56 * 0.78 * Math.exp(-(((u - 0.42) / 0.17) ** 2))).toFixed(2)}`).join(' ');
+  const cum = xs.map(u => `${X(u)},${(78 - 56 / (1 + Math.exp(-(u - 0.42) / 0.08))).toFixed(2)}`).join(' ');
+  return `<div class="def-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="dlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2896ff"/><stop offset="1" stop-color="#0071e3"/></linearGradient></defs>`
+    + `<rect width="100" height="100" rx="22" fill="url(#dlg)"/><polygon points="16,78 ${bell} 84,78" fill="#fff" fill-opacity=".31"/>`
+    + `<polyline points="${bell}" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<polyline points="${cum}" fill="none" stroke="#ffd666" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<line x1="16" y1="78" x2="84" y2="78" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`
+    + `<div><b>PSA Viewer</b><span>Particle Size Analysis</span></div></div>`;
+})();
 function logoCut() {
   const im = logo.img;
   if (!im) { logo.cut = ''; return; }
@@ -1701,7 +1717,7 @@ function logoCut() {
 function logoShow() {
   LOGO_K.forEach(k => { $('logo-' + k).value = logo[k]; $(`logo-${k}-v`).textContent = k === 'h' ? `${logo.h} mm` : `${logo[k]} %`; });
   $('logo-del').hidden = $('logo-ctrl').hidden = !logo.src;
-  $('logo-prev').innerHTML = logo.cut ? `<img src="${logo.cut}" alt="로고 미리보기" style="height:${logo.h}mm">` : '<span class="note" style="margin:0">로고가 없어요. “이미지 고르기”로 넣어 주세요. (PNG·JPG, 배경이 투명한 PNG가 가장 깔끔해요)</span>';
+  $('logo-prev').innerHTML = logo.cut ? `<img src="${logo.cut}" alt="로고 미리보기" style="height:${logo.h}mm">` : `<div style="text-align:center">${DEF_LOGO}<p class="note" style="margin:8px 0 0">회사 로고가 없어서 위 기본 로고가 들어가요. “이미지 고르기”로 바꿀 수 있어요. (PNG·JPG, 배경이 투명한 PNG가 가장 깔끔해요)</p></div>`;
 }
 function logoSet(g) {
   LOGO_K.forEach(k => { if (isFinite(g[k])) logo[k] = +g[k]; });
